@@ -78,7 +78,7 @@ RKSU 内置认可多款主流管理器签名，刷入内核重启后可任选以
 - **官方 KernelSU Manager**（[tiann/KernelSU](https://github.com/tiann/KernelSU)）
 - **RKSU Manager**（[rsuntk/KernelSU](https://github.com/rsuntk/KernelSU)）
 - **MidoriSU**（[midori01/KernelSU](https://github.com/midori01/KernelSU)）
-- **KOWX712/KernelSU**
+- **KOWX712/KernelSU**（[KOWX712/KernelSU](https://github.com/KOWX712/KernelSU)）
 
 ---
 
