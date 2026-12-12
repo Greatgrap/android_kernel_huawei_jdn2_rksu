@@ -1,0 +1,106 @@
+name: Build & Release JDN2 RKSU Kernel
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Kernel Images
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:20.04
+    steps:
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates cpio curl flex git \
+            libelf-dev libssl-dev make python2 xz-utils zlib1g-dev
+          ln -sf /usr/bin/python2.7 /usr/bin/python
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Android 9 AArch64 GCC 4.9 toolchain
+        run: |
+          mkdir -p toolchain/aarch64-linux-android-4.9
+          curl -fL "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/heads/pie-release.tar.gz" \
+            -o toolchain/aarch64-linux-android-4.9-pie.tar.gz
+          tar -xzf toolchain/aarch64-linux-android-4.9-pie.tar.gz -C toolchain/aarch64-linux-android-4.9
+          rm -f toolchain/aarch64-linux-android-4.9-pie.tar.gz
+          ./toolchain/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc --version
+
+      - name: Build & pack kernel images
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Verify kernel version banner & cmdline
+        run: |
+          strings out/arch/arm64/boot/Image | grep '^Linux version 4.9' | head -n 1
+          strings release/JDN2_HarmonyOS2.0_RKSU.img | grep 'androidboot.selinux=' | head -n 1
+          strings release/JDN2_HarmonyOS2.0_RKSU_PM.img | grep 'androidboot.selinux=' | head -n 1
+          sha256sum release/JDN2_HarmonyOS2.0_RKSU.img release/JDN2_HarmonyOS2.0_RKSU_PM.img > release/SHA256SUMS.txt
+          cat release/SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jdn2-rksu-images
+          path: |
+            release/JDN2_HarmonyOS2.0_RKSU.img
+            release/JDN2_HarmonyOS2.0_RKSU_PM.img
+            release/SHA256SUMS.txt
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: jdn2-rksu-images
+          path: release
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(date -u +%Y.%m.%d)-r${{ github.run_number }}"
+          NOTES=$(cat <<EOF
+          ### JDN2-W09HN HarmonyOS 2.0 RKSU Kernel (\`${TAG}\`)
+
+          - **Kernel**: \`4.9.148-RKSU-Thomas (HarmonyOS@localhost)\`
+          - **Root**: RKSU (\`rsuntk/KernelSU\`, syscall table hook + LSM hook, built-in safe mode via 3x Vol+/Vol-)
+          - **Features**: TCP BBR + FQ + FQ_CODEL, \`CONFIG_SECURITY_SELINUX_DEVELOP=y\`
+          - **Commit**: \`${{ github.sha }}\`
+
+          #### Files
+          - \`JDN2_HarmonyOS2.0_RKSU.img\`: Enforcing (for stock HarmonyOS 2.0, supports runtime \`setenforce 0\`)
+          - \`JDN2_HarmonyOS2.0_RKSU_PM.img\`: Permissive (for GSI / non-stock debugging; do NOT flash on encrypted stock DATA)
+
+          #### SHA256
+          \`\`\`text
+          $(cat release/SHA256SUMS.txt)
+          \`\`\`
+          EOF
+          )
+          gh release create "${TAG}" \
+            release/JDN2_HarmonyOS2.0_RKSU.img \
+            release/JDN2_HarmonyOS2.0_RKSU_PM.img \
+            release/SHA256SUMS.txt \
+            --repo "${{ github.repository }}" \
+            --title "JDN2 HarmonyOS 2.0 RKSU (${TAG})" \
+            --notes "${NOTES}"
