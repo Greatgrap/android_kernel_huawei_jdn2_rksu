@@ -73,13 +73,12 @@ chmod +x build.sh
   ```
 - **方式二（已有 Root 时）**：将 `scripts/flash_kernel.sh` 与镜像放在平板同一目录，使用 MT 管理器以 Root 权限执行后手动重启。
 
-### 管理器与模块注意事项
-1. **配套管理器**：RKSU 内置认可官方 `KernelSU`、`MidoriSU` 等签名。Android 10（HarmonyOS 2）推荐使用官方 **KernelSU v3.1.0**（`minSdk=26`）或 **MidoriSU**（`minSdk=29`）。
-2. **元模块（Metamodule）**：如需刷入修改 `/system` 等分区的模块，需先在管理器内安装一个元模块（如官方 `meta-overlayfs` 或 Magic Mount 类元模块）并重启。
-3. **HarmonyOS 2 安装 LSPosed / Vector 必看**：
-   - 本机型 HarmonyOS 2 启用了华为方舟编译器（Maple 引擎，`libmapleservices.so`），`services.jar` 无 `classes.dex`。
-   - LSPosed / Vector 的安装脚本会在检测到 `ro.maple.enable=1` 时自动往模块的 `system.prop` 追加 `ro.maple.enable=0`，导致 `SystemServer` 找不到类而卡开机。
-   - **处理方式**：刷入 LSPosed / Vector 后**先不要重启**，删除该模块 `system.prop` 中的 `ro.maple.enable=0` 后再重启。
+### 配套管理器
+RKSU 内置认可多款主流管理器签名，刷入内核重启后可任选以下管理器安装使用：
+- **官方 KernelSU Manager**（[tiann/KernelSU](https://github.com/tiann/KernelSU)）
+- **RKSU Manager**（[rsuntk/KernelSU](https://github.com/rsuntk/KernelSU)）
+- **MidoriSU**（[midori01/KernelSU](https://github.com/midori01/KernelSU)）
+- **KOWX712/KernelSU**
 
 ---
 
