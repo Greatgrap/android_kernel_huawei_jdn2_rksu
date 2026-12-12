@@ -1,0 +1,31 @@
+# Build outputs & release images
+out/
+release/
+*.img
+*.ko
+*.o
+*.o.cmd
+*.o.d
+*.tmp
+Image
+Image.gz
+
+# Local toolchain & archives
+toolchain/
+*.tar.gz
+*.tar.xz
+*.zip
+*.apk
+
+# Logs & temp files
+*.log
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Kernel tools temporary outputs
+kernel/tools/Image
+kernel/tools/Image.gz
+kernel/tools/*.img
